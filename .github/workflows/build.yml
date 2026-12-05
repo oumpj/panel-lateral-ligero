@@ -5,7 +5,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o PanelLigero.zip
+      - name: Preparar proyecto
+        run: |
+          ls -la
+          Z=$(ls *.zip 2>/dev/null | head -n1)
+          if [ -n "$Z" ]; then unzip -o "$Z"; fi
+          F=$(find . -name settings.gradle -not -path './.git/*' | head -n1)
+          if [ -z "$F" ]; then echo "NO SE ENCONTRO EL PROYECTO. Sube PanelLigero.zip"; exit 1; fi
+          echo "PROY=$(dirname "$F")" >> $GITHUB_ENV
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -14,8 +21,8 @@ jobs:
         with:
           gradle-version: '8.7'
       - run: gradle assembleRelease
-        working-directory: PanelLigero
+        working-directory: ${{ env.PROY }}
       - uses: actions/upload-artifact@v4
         with:
           name: PanelLigero-apk
-          path: PanelLigero/app/build/outputs/apk/release/*.apk
+          path: ${{ env.PROY }}/app/build/outputs/apk/release/*.apk
